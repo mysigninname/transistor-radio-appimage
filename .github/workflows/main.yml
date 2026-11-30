@@ -21,33 +21,46 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y \
             build-essential cmake ninja-build pkg-config \
-            qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
+            python3-pip python3-venv \
             desktop-file-utils curl file xz-utils
+
+      - name: Install Qt 6.5.3
+        run: |
+          set -euxo pipefail
+          python3 -m pip install --user aqtinstall
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+          aqt install-qt linux desktop 6.5.3 gcc_64 \
+            --outputdir "$RUNNER_TEMP/Qt"
+
+          echo "$RUNNER_TEMP/Qt/6.5.3/gcc_64/bin" >> "$GITHUB_PATH"
+          echo "CMAKE_PREFIX_PATH=$RUNNER_TEMP/Qt/6.5.3/gcc_64" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/Qt/6.5.3/gcc_64/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
 
       - name: Build and install ECM 6.0.0
         run: |
           set -euxo pipefail
           curl -fL \
             https://download.kde.org/stable/frameworks/6.0/extra-cmake-modules-6.0.0.tar.xz \
-            -o /tmp/extra-cmake-modules.tar.xz
-          mkdir -p /tmp/ecm-src
-          tar -xf /tmp/extra-cmake-modules.tar.xz \
-            -C /tmp/ecm-src --strip-components=1
+            -o "$RUNNER_TEMP/extra-cmake-modules.tar.xz"
 
-          cmake -S /tmp/ecm-src -B /tmp/ecm-build \
+          mkdir -p "$RUNNER_TEMP/ecm-src"
+          tar -xf "$RUNNER_TEMP/extra-cmake-modules.tar.xz" \
+            -C "$RUNNER_TEMP/ecm-src" --strip-components=1
+
+          cmake -S "$RUNNER_TEMP/ecm-src" -B "$RUNNER_TEMP/ecm-build" \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_INSTALL_PREFIX=/opt/ecm
-          cmake --build /tmp/ecm-build --parallel
-          sudo cmake --install /tmp/ecm-build
 
-          # Confirm CMake can find the required ECM version.
-          /opt/ecm/bin/ecm-config --version || true
-          find /opt/ecm -name ECMConfig.cmake -print
+          cmake --build "$RUNNER_TEMP/ecm-build" --parallel
+          sudo cmake --install "$RUNNER_TEMP/ecm-build"
+
+          echo "CMAKE_PREFIX_PATH=/opt/ecm;$RUNNER_TEMP/Qt/6.5.3/gcc_64" >> "$GITHUB_ENV"
 
       - name: Configure and build Transistor
         run: |
           cmake -S . -B build \
-            -DCMAKE_PREFIX_PATH=/opt/ecm \
+            -DCMAKE_PREFIX_PATH="$CMAKE_PREFIX_PATH" \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DCMAKE_BUILD_TYPE=Release \
             -G Ninja
