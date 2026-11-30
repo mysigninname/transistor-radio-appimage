@@ -1,0 +1,78 @@
+name: Build Transistor AppImage
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install build and packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build pkg-config \
+            qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
+            extra-cmake-modules \
+            desktop-file-utils curl file
+
+      - name: Configure and build
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_INSTALL_PREFIX=/usr \
+            -DCMAKE_BUILD_TYPE=Release \
+            -G Ninja
+          cmake --build build --parallel
+
+      - name: Stage installation
+        run: |
+          DESTDIR="$GITHUB_WORKSPACE/stage" cmake --install build
+          find stage -maxdepth 6 -type f -print | sort
+
+      - name: Set up quick-sharun
+        run: |
+          curl -fsSL \
+            https://raw.githubusercontent.com/pkgforge-dev/Anylinux-AppImages/main/useful-tools/quick-sharun.sh \
+            -o quick-sharun
+          chmod +x quick-sharun
+
+      - name: Package AppImage
+        run: |
+          set -euxo pipefail
+
+          APP_BIN="$(find stage/usr/bin -maxdepth 1 -type f -executable | head -n 1)"
+          test -n "$APP_BIN"
+
+          export APPDIR="$GITHUB_WORKSPACE/AppDir"
+          export OUTPATH="$GITHUB_WORKSPACE/dist"
+          export OUTNAME="transistor-$(uname -m).AppImage"
+          export DESKTOP="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.desktop"
+          export ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg"
+
+          mkdir -p "$APPDIR/bin"
+          install -m 755 "$APP_BIN" "$APPDIR/bin/transistor"
+
+          # Copy the staged install tree into the AppDir so app resources,
+          # translations and other installed files are available.
+          cp -a stage/usr/. "$APPDIR/"
+
+          ./quick-sharun "$APPDIR/bin/transistor"
+          ./quick-sharun --make-appimage
+
+          ls -lh "$OUTPATH"
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: transistor-appimage
+          path: dist/*.AppImage
+          if-no-files-found: error
