@@ -22,12 +22,32 @@ jobs:
           sudo apt-get install -y \
             build-essential cmake ninja-build pkg-config \
             qt6-base-dev qt6-declarative-dev qt6-multimedia-dev \
-            extra-cmake-modules \
-            desktop-file-utils curl file
+            desktop-file-utils curl file xz-utils
 
-      - name: Configure and build
+      - name: Build and install ECM 6.0.0
+        run: |
+          set -euxo pipefail
+          curl -fL \
+            https://download.kde.org/stable/frameworks/6.0/extra-cmake-modules-6.0.0.tar.xz \
+            -o /tmp/extra-cmake-modules.tar.xz
+          mkdir -p /tmp/ecm-src
+          tar -xf /tmp/extra-cmake-modules.tar.xz \
+            -C /tmp/ecm-src --strip-components=1
+
+          cmake -S /tmp/ecm-src -B /tmp/ecm-build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/opt/ecm
+          cmake --build /tmp/ecm-build --parallel
+          sudo cmake --install /tmp/ecm-build
+
+          # Confirm CMake can find the required ECM version.
+          /opt/ecm/bin/ecm-config --version || true
+          find /opt/ecm -name ECMConfig.cmake -print
+
+      - name: Configure and build Transistor
         run: |
           cmake -S . -B build \
+            -DCMAKE_PREFIX_PATH=/opt/ecm \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DCMAKE_BUILD_TYPE=Release \
             -G Ninja
@@ -58,16 +78,12 @@ jobs:
           export DESKTOP="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.desktop"
           export ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg"
 
-          mkdir -p "$APPDIR/bin"
+          mkdir -p "$APPDIR/bin" "$OUTPATH"
           install -m 755 "$APP_BIN" "$APPDIR/bin/transistor"
-
-          # Copy the staged install tree into the AppDir so app resources,
-          # translations and other installed files are available.
           cp -a stage/usr/. "$APPDIR/"
 
           ./quick-sharun "$APPDIR/bin/transistor"
           ./quick-sharun --make-appimage
-
           ls -lh "$OUTPATH"
 
       - name: Upload AppImage artifact
