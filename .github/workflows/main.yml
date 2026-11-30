@@ -16,23 +16,26 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Install build and packaging tools
+      - name: Install system build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             build-essential cmake ninja-build pkg-config \
             python3-pip python3-venv \
             libgl1-mesa-dev \
+            libxkbcommon-dev libxkbcommon-x11-dev \
+            libvulkan-dev \
             desktop-file-utils curl file xz-utils
 
-      - name: Install Qt 6.5.3
+      - name: Install Qt 6.5.3, including Multimedia
         run: |
           set -euxo pipefail
           python3 -m pip install --user aqtinstall
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
           aqt install-qt linux desktop 6.5.3 gcc_64 \
-            --outputdir "$RUNNER_TEMP/Qt"
+            --outputdir "$RUNNER_TEMP/Qt" \
+            --modules qtmultimedia
 
           echo "$RUNNER_TEMP/Qt/6.5.3/gcc_64/bin" >> "$GITHUB_PATH"
           echo "CMAKE_PREFIX_PATH=$RUNNER_TEMP/Qt/6.5.3/gcc_64" >> "$GITHUB_ENV"
@@ -62,6 +65,7 @@ jobs:
         run: |
           cmake -S . -B build \
             -DCMAKE_PREFIX_PATH="$CMAKE_PREFIX_PATH" \
+            -DQt6_DIR="$RUNNER_TEMP/Qt/6.5.3/gcc_64/lib/cmake/Qt6" \
             -DCMAKE_INSTALL_PREFIX=/usr \
             -DCMAKE_BUILD_TYPE=Release \
             -G Ninja
