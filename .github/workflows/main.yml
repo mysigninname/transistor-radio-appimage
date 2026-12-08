@@ -50,6 +50,7 @@ jobs:
               kcoreaddons kconfig ki18n kcolorscheme kiconthemes \
               knotifications kdbusaddons breeze-icons \
               curl desktop-file-utils file strace
+            gpgconf --homedir /etc/pacman.d/gnupg --kill all
           '
 
       - name: Build and package AppImage
