@@ -41,7 +41,7 @@ jobs:
             ls -ld /var/lib/pacman /var/lib/pacman/local /var/lib/pacman/sync
             touch /var/lib/pacman/.write-test
             pacman-conf DBPath
-            pacman -Syyu --noconfirm --needed \
+            pacman --debug -Syyu --noconfirm --needed \
               base-devel cmake ninja extra-cmake-modules \
               qt6-base qt6-declarative qt6-multimedia \
               qt6-svg qt6-wayland \
