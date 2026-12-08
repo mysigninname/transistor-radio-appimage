@@ -34,7 +34,8 @@ jobs:
       - name: Install Arch build and packaging dependencies
         run: |
           set -euxo pipefail
-          sudo -E env HOME="$HOME" JUNEST_HOME="$JUNEST_HOME" \
+          mkdir -p "$RUNNER_TEMP/junest-groot-home"
+          sudo -E env HOME="$RUNNER_TEMP/junest-groot-home" JUNEST_HOME="$JUNEST_HOME" \
             "$RUNNER_TEMP/junest/bin/junest" groot -- bash -lc '
             set -euxo pipefail
             pacman -Syy --noconfirm
