@@ -27,9 +27,13 @@ jobs:
           git clone --depth 1 --branch 7.4.10 \
             https://github.com/fsquillace/junest.git "$RUNNER_TEMP/junest"
           echo "$RUNNER_TEMP/junest/bin" >> "$GITHUB_PATH"
-          echo "JUNEST_HOME=$RUNNER_TEMP/junest-root" >> "$GITHUB_ENV"
-          JUNEST_HOME="$RUNNER_TEMP/junest-root" \
-            "$RUNNER_TEMP/junest/bin/junest" setup
+          export JUNEST_HOME="$RUNNER_TEMP/junest-root"
+          echo "JUNEST_HOME=$JUNEST_HOME" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/junest/bin/junest" setup
+          stat -c '%u:%g %a %n' \
+            "$JUNEST_HOME/var/lib/pacman" \
+            "$JUNEST_HOME/var/lib/pacman/local" \
+            "$JUNEST_HOME/var/lib/pacman/sync"
 
       - name: Install Arch build and packaging dependencies
         run: |
