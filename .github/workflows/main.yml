@@ -1,4 +1,4 @@
-name: Build Transistor AppImage
+name: Build Transistor JuNest AppImage
 
 on:
   workflow_dispatch:
@@ -11,98 +11,76 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 90
 
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Install system build dependencies
+      - name: Install host tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            build-essential cmake ninja-build pkg-config \
-            python3-pip python3-venv \
-            libgl1-mesa-dev \
-            libxkbcommon-dev libxkbcommon-x11-dev \
-            libvulkan-dev \
-            desktop-file-utils curl file xz-utils
+          sudo apt-get install -y curl git
 
-      - name: Install Qt 6.5.3, including Multimedia
+      - name: Set up JuNest
         run: |
           set -euxo pipefail
-          python3 -m pip install --user aqtinstall
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          git clone --depth 1 --branch 7.4.10 \
+            https://github.com/fsquillace/junest.git "$RUNNER_TEMP/junest"
+          echo "$RUNNER_TEMP/junest/bin" >> "$GITHUB_PATH"
+          echo "JUNEST_HOME=$RUNNER_TEMP/junest-root" >> "$GITHUB_ENV"
+          JUNEST_HOME="$RUNNER_TEMP/junest-root" \
+            "$RUNNER_TEMP/junest/bin/junest" setup
 
-          aqt install-qt linux desktop 6.5.3 gcc_64 \
-            --outputdir "$RUNNER_TEMP/Qt" \
-            --modules qtmultimedia
-
-          echo "$RUNNER_TEMP/Qt/6.5.3/gcc_64/bin" >> "$GITHUB_PATH"
-          echo "CMAKE_PREFIX_PATH=$RUNNER_TEMP/Qt/6.5.3/gcc_64" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=$RUNNER_TEMP/Qt/6.5.3/gcc_64/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
-
-      - name: Build and install ECM 6.0.0
+      - name: Install Arch build and packaging dependencies
         run: |
           set -euxo pipefail
-          curl -fL \
-            https://download.kde.org/stable/frameworks/6.0/extra-cmake-modules-6.0.0.tar.xz \
-            -o "$RUNNER_TEMP/extra-cmake-modules.tar.xz"
+          junest proot -f -- pacman -Syu --noconfirm --needed \
+            base-devel cmake ninja extra-cmake-modules \
+            qt6-base qt6-declarative qt6-multimedia \
+            qt6-svg qt6-wayland \
+            kirigami kirigami-addons \
+            kcoreaddons kconfig ki18n kcolorscheme kiconthemes \
+            knotifications kdbusaddons breeze-icons \
+            curl desktop-file-utils file strace
 
-          mkdir -p "$RUNNER_TEMP/ecm-src"
-          tar -xf "$RUNNER_TEMP/extra-cmake-modules.tar.xz" \
-            -C "$RUNNER_TEMP/ecm-src" --strip-components=1
-
-          cmake -S "$RUNNER_TEMP/ecm-src" -B "$RUNNER_TEMP/ecm-build" \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX=/opt/ecm
-
-          cmake --build "$RUNNER_TEMP/ecm-build" --parallel
-          sudo cmake --install "$RUNNER_TEMP/ecm-build"
-
-          echo "CMAKE_PREFIX_PATH=/opt/ecm;$RUNNER_TEMP/Qt/6.5.3/gcc_64" >> "$GITHUB_ENV"
-
-      - name: Configure and build Transistor
-        run: |
-          cmake -S . -B build \
-            -DCMAKE_PREFIX_PATH="$CMAKE_PREFIX_PATH" \
-            -DQt6_DIR="$RUNNER_TEMP/Qt/6.5.3/gcc_64/lib/cmake/Qt6" \
-            -DCMAKE_INSTALL_PREFIX=/usr \
-            -DCMAKE_BUILD_TYPE=Release \
-            -G Ninja
-          cmake --build build --parallel
-
-      - name: Stage installation
-        run: |
-          DESTDIR="$GITHUB_WORKSPACE/stage" cmake --install build
-          find stage -maxdepth 6 -type f -print | sort
-
-      - name: Set up quick-sharun
-        run: |
-          curl -fsSL \
-            https://raw.githubusercontent.com/pkgforge-dev/Anylinux-AppImages/main/useful-tools/quick-sharun.sh \
-            -o quick-sharun
-          chmod +x quick-sharun
-
-      - name: Package AppImage
+      - name: Build and package AppImage
         run: |
           set -euxo pipefail
+          junest proot -f -- bash -lc '
+            set -euxo pipefail
+            cd "$GITHUB_WORKSPACE"
 
-          APP_BIN="$(find stage/usr/bin -maxdepth 1 -type f -executable | head -n 1)"
-          test -n "$APP_BIN"
+            cmake -S . -B build \
+              -DCMAKE_INSTALL_PREFIX=/usr \
+              -DCMAKE_BUILD_TYPE=Release \
+              -G Ninja
+            cmake --build build --parallel
 
-          export APPDIR="$GITHUB_WORKSPACE/AppDir"
-          export OUTPATH="$GITHUB_WORKSPACE/dist"
-          export OUTNAME="transistor-$(uname -m).AppImage"
-          export DESKTOP="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.desktop"
-          export ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg"
+            rm -rf stage AppDir dist
+            DESTDIR="$GITHUB_WORKSPACE/stage" cmake --install build
 
-          mkdir -p "$APPDIR/bin" "$OUTPATH"
-          install -m 755 "$APP_BIN" "$APPDIR/bin/transistor"
-          cp -a stage/usr/. "$APPDIR/"
+            curl -fsSL \
+              https://raw.githubusercontent.com/pkgforge-dev/Anylinux-AppImages/main/useful-tools/quick-sharun.sh \
+              -o quick-sharun
+            chmod +x quick-sharun
 
-          ./quick-sharun "$APPDIR/bin/transistor"
-          ./quick-sharun --make-appimage
-          ls -lh "$OUTPATH"
+            export APPDIR="$GITHUB_WORKSPACE/AppDir"
+            export OUTPATH="$GITHUB_WORKSPACE/dist"
+            export OUTNAME="transistor-$(uname -m).AppImage"
+            export DESKTOP="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.desktop"
+            export ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg"
+
+            mkdir -p "$APPDIR" "$OUTPATH"
+            cp -a stage/usr/. "$APPDIR/"
+            test -x "$APPDIR/bin/transistor"
+
+            ./quick-sharun "$APPDIR/bin/transistor"
+            ./quick-sharun --make-appimage
+            test -s "$OUTPATH/$OUTNAME"
+            file "$OUTPATH/$OUTNAME"
+            ls -lh "$OUTPATH/$OUTNAME"
+          '
 
       - name: Upload AppImage artifact
         uses: actions/upload-artifact@v4

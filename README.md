@@ -21,6 +21,13 @@ ninja
 sudo ninja install
 ```
 
+## AppImage
+
+The GitHub Actions workflow builds Transistor in a JuNest Arch Linux
+environment and packages it with Sharun. It runs on pushes to `main`; to build
+on demand, run **Build Transistor JuNest AppImage** from the Actions tab and
+download the `transistor-appimage` artifact from the completed run.
+
 ## License
 
 This project is licensed under GPL-3.0-or-later.
