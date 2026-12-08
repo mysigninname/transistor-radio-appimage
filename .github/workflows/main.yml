@@ -80,7 +80,7 @@ jobs:
             export DESKTOP="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.desktop"
             export ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg"
 
-            mkdir -p "$APPDIR" "$OUTPATH"
+            mkdir -p "$GITHUB_WORKSPACE/AppDir" "$GITHUB_WORKSPACE/dist"
             cp -a stage/usr/. "$APPDIR/"
             test -x "$APPDIR/bin/transistor"
 
