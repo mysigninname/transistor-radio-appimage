@@ -34,14 +34,18 @@ jobs:
       - name: Install Arch build and packaging dependencies
         run: |
           set -euxo pipefail
-          junest proot -f -- pacman -Syu --noconfirm --needed \
-            base-devel cmake ninja extra-cmake-modules \
-            qt6-base qt6-declarative qt6-multimedia \
-            qt6-svg qt6-wayland \
-            kirigami kirigami-addons \
-            kcoreaddons kconfig ki18n kcolorscheme kiconthemes \
-            knotifications kdbusaddons breeze-icons \
-            curl desktop-file-utils file strace
+          junest proot -f -- bash -lc '
+            set -euxo pipefail
+            mkdir -p /var/lib/pacman/local /var/lib/pacman/sync
+            pacman -Syu --noconfirm --needed \
+              base-devel cmake ninja extra-cmake-modules \
+              qt6-base qt6-declarative qt6-multimedia \
+              qt6-svg qt6-wayland \
+              kirigami kirigami-addons \
+              kcoreaddons kconfig ki18n kcolorscheme kiconthemes \
+              knotifications kdbusaddons breeze-icons \
+              curl desktop-file-utils file strace
+          '
 
       - name: Build and package AppImage
         run: |
