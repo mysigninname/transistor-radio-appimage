@@ -30,22 +30,15 @@ jobs:
           export JUNEST_HOME="$RUNNER_TEMP/junest-root"
           echo "JUNEST_HOME=$JUNEST_HOME" >> "$GITHUB_ENV"
           "$RUNNER_TEMP/junest/bin/junest" setup
-          stat -c '%u:%g %a %n' \
-            "$JUNEST_HOME/var/lib/pacman" \
-            "$JUNEST_HOME/var/lib/pacman/local" \
-            "$JUNEST_HOME/var/lib/pacman/sync"
 
       - name: Install Arch build and packaging dependencies
         run: |
           set -euxo pipefail
           junest proot -f -- bash -lc '
             set -euxo pipefail
-            mkdir -p /var/lib/pacman/local /var/lib/pacman/sync
-            id
-            ls -ld /var/lib/pacman /var/lib/pacman/local /var/lib/pacman/sync
-            touch /var/lib/pacman/.write-test
-            pacman-conf DBPath
-            pacman --debug -Syyu --noconfirm --needed \
+            mkdir -p /tmp/transistor-pacman-db/local /tmp/transistor-pacman-db/sync
+            cp -a /var/lib/pacman/local/. /tmp/transistor-pacman-db/local/
+            pacman --dbpath /tmp/transistor-pacman-db -Syyu --noconfirm --needed \
               base-devel cmake ninja extra-cmake-modules \
               qt6-base qt6-declarative qt6-multimedia \
               qt6-svg qt6-wayland \
