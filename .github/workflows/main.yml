@@ -37,7 +37,9 @@ jobs:
           junest proot -f -- bash -lc '
             set -euxo pipefail
             mkdir -p /var/lib/pacman/local /var/lib/pacman/sync
+            id
             ls -ld /var/lib/pacman /var/lib/pacman/local /var/lib/pacman/sync
+            touch /var/lib/pacman/.write-test
             pacman-conf DBPath
             pacman -Syyu --noconfirm --needed \
               base-devel cmake ninja extra-cmake-modules \
