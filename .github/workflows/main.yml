@@ -39,9 +39,9 @@ jobs:
             mkdir -p /tmp/transistor-pacman-db/local /tmp/transistor-pacman-db/sync
             cp -a /var/lib/pacman/local/. /tmp/transistor-pacman-db/local/
             pacman --dbpath /tmp/transistor-pacman-db -Syy --noconfirm
-            pacman-key --config /etc/pacman.conf --init
+            pacman-key --config "$JUNEST_HOME/etc/pacman.conf" --init
             pacman --dbpath /tmp/transistor-pacman-db -S --noconfirm --needed archlinux-keyring
-            pacman-key --config /etc/pacman.conf --populate archlinux
+            pacman-key --config "$JUNEST_HOME/etc/pacman.conf" --populate archlinux
             pacman --dbpath /tmp/transistor-pacman-db -Syu --noconfirm --needed \
               base-devel cmake ninja extra-cmake-modules \
               qt6-base qt6-declarative qt6-multimedia \
