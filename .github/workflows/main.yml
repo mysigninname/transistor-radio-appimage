@@ -49,7 +49,7 @@ jobs:
               kirigami kirigami-addons \
               kcoreaddons kconfig ki18n kcolorscheme kiconthemes \
               knotifications kdbusaddons breeze-icons \
-              curl desktop-file-utils file strace
+              curl desktop-file-utils file patchelf strace
             gpgconf --homedir /etc/pacman.d/gnupg --kill all
           '
 
