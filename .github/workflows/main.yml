@@ -38,9 +38,9 @@ jobs:
           set -euxo pipefail
           mkdir -p "$RUNNER_TEMP/junest-groot-home"
           sudo -E env HOME="$RUNNER_TEMP/junest-groot-home" JUNEST_HOME="$JUNEST_HOME" \
-            "$RUNNER_TEMP/junest/bin/junest" groot -- bash -lc '
+            "$RUNNER_TEMP/junest/bin/junest" groot -- bash -lc "
             set -euxo pipefail
-            trap "gpgconf --homedir /etc/pacman.d/gnupg --kill all" EXIT
+            trap 'gpgconf --homedir /etc/pacman.d/gnupg --kill all' EXIT
             pacman -Syy --noconfirm
             pacman-key --init
             pacman -S --noconfirm --needed archlinux-keyring
@@ -52,8 +52,8 @@ jobs:
               kirigami kirigami-addons \
               kcoreaddons kconfig ki18n kcolorscheme kiconthemes \
               knotifications kdbusaddons breeze-icons \
-              curl dbus desktop-file-utils file patchelf strace
-          '
+              curl dbus desktop-file-utils file patchelf               strace
+          "
 
       - name: Build and package AppImage
         run: |
