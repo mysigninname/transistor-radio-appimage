@@ -74,21 +74,25 @@ jobs:
               -o quick-sharun
             chmod +x quick-sharun
 
-            export APPDIR="$GITHUB_WORKSPACE/AppDir"
-            export OUTPATH="$GITHUB_WORKSPACE/dist"
-            export OUTNAME="transistor-$(uname -m).AppImage"
-            export DESKTOP="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.desktop"
-            export ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg"
-
             mkdir -p "$GITHUB_WORKSPACE/AppDir" "$GITHUB_WORKSPACE/dist"
-            cp -a stage/usr/. "$APPDIR/"
-            test -x "$APPDIR/bin/transistor"
+            cp -a stage/usr/. "$GITHUB_WORKSPACE/AppDir/"
+            test -x "$GITHUB_WORKSPACE/AppDir/bin/transistor"
 
-            ./quick-sharun "$APPDIR/bin/transistor"
-            ./quick-sharun --make-appimage
-            test -s "$OUTPATH/$OUTNAME"
-            file "$OUTPATH/$OUTNAME"
-            ls -lh "$OUTPATH/$OUTNAME"
+            APPDIR="$GITHUB_WORKSPACE/AppDir" \
+              OUTPATH="$GITHUB_WORKSPACE/dist" \
+              OUTNAME="transistor-$(uname -m).AppImage" \
+              DESKTOP="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.desktop" \
+              ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg" \
+              ./quick-sharun "$GITHUB_WORKSPACE/AppDir/bin/transistor"
+            APPDIR="$GITHUB_WORKSPACE/AppDir" \
+              OUTPATH="$GITHUB_WORKSPACE/dist" \
+              OUTNAME="transistor-$(uname -m).AppImage" \
+              DESKTOP="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.desktop" \
+              ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg" \
+              ./quick-sharun --make-appimage
+            test -s "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
+            file "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
+            ls -lh "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
           '
 
       - name: Upload AppImage artifact
