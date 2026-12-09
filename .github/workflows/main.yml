@@ -83,14 +83,14 @@ jobs:
               OUTNAME="transistor-$(uname -m).AppImage" \
               DESKTOP="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.desktop" \
               ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg" \
-              STRACE_BINARY=transistor \
+              STRACE_MODE=0 USE_HOST_DRIVERS=1 \
               ./quick-sharun "$GITHUB_WORKSPACE/AppDir/bin/transistor"
             APPDIR="$GITHUB_WORKSPACE/AppDir" \
               OUTPATH="$GITHUB_WORKSPACE/dist" \
               OUTNAME="transistor-$(uname -m).AppImage" \
               DESKTOP="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.desktop" \
               ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg" \
-              STRACE_BINARY=transistor \
+              STRACE_MODE=0 USE_HOST_DRIVERS=1 \
               ./quick-sharun --make-appimage
             test -s "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
             file "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
