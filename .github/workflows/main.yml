@@ -49,14 +49,14 @@ jobs:
               kirigami kirigami-addons \
               kcoreaddons kconfig ki18n kcolorscheme kiconthemes \
               knotifications kdbusaddons breeze-icons \
-              curl desktop-file-utils file patchelf strace
+              curl dbus desktop-file-utils file patchelf strace
             gpgconf --homedir /etc/pacman.d/gnupg --kill all
           '
 
       - name: Build and package AppImage
         run: |
           set -euxo pipefail
-          junest proot -f -- bash -lc '
+          junest proot -f -- dbus-run-session -- bash -lc '
             set -euxo pipefail
             cd "$GITHUB_WORKSPACE"
 
@@ -92,10 +92,10 @@ jobs:
               ICON="$GITHUB_WORKSPACE/ru.transistor_radio.transistor.svg" \
               STRACE_MODE=0 USE_HOST_DRIVERS=1 \
               ./quick-sharun --make-appimage
-            test -s "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
-            file "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
-            ls -lh "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
           '
+          test -s "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
+          file "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
+          ls -lh "$GITHUB_WORKSPACE/dist/transistor-$(uname -m).AppImage"
 
       - name: Upload AppImage artifact
         uses: actions/upload-artifact@v4
