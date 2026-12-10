@@ -25,6 +25,7 @@ depends=(
     qt6-multimedia
     qt6-svg
     qt6-wayland
+    sonnet
 )
 makedepends=(
     cmake

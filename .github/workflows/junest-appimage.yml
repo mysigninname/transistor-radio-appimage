@@ -25,6 +25,9 @@ jobs:
             desktop-file-utils \
             libfuse2 \
             rsync \
+            x11-utils \
+            xauth \
+            xvfb \
             xz-utils \
             zstd
 
@@ -45,12 +48,17 @@ jobs:
           sed \
             -e 's/^APP=SAMPLE$/APP=transistor/' \
             -e 's/^BIN="$APP".*/BIN="$APP"/' \
-            -e 's/^DEPENDENCES="".*/DEPENDENCES="alsa-lib ffmpeg kcolorscheme kconfig kcoreaddons kdbusaddons kiconthemes ki18n kirigami kirigami-addons knotifications libpipewire pipewire qqc2-desktop-style qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland"/' \
+            -e 's/^DEPENDENCES="".*/DEPENDENCES="alsa-lib ffmpeg kcolorscheme kconfig kcoreaddons kdbusaddons kiconthemes ki18n kirigami kirigami-addons knotifications libpipewire pipewire qqc2-desktop-style qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland sonnet"/' \
             -e 's/^LIBSAVED="SAVELIBSPLEASE"$/LIBSAVED="spa-0.2 pipewire-0.3"/' \
             -e 's/^SHARESAVED="SAVESHAREPLEASE"$/SHARESAVED="pipewire"/' \
             "$RUNNER_TEMP/ArchImage/NEW-junest.sh" \
             > "$build_dir/transistor-junest.sh"
-          cp "$RUNNER_TEMP/ArchImage/core/archimage-builder.sh" "$build_dir/archimage-builder.sh"
+          # ArchImage drops QML module metadata (qmldir etc.), so Qt cannot find modules such as org.kde.sonnet
+          sed \
+            -e 's|^\t# Remove all empty directories$|\t(cd archlinux/.junest \&\& find usr/lib/qt6/qml \\( -name qmldir -o -name "*.qmltypes" -o -name kde-qmlmodule.version \\) -type f -print0 \| rsync -a --files-from=- --from0 ./ ../../AppDir/.junest/)\n&|' \
+            "$RUNNER_TEMP/ArchImage/core/archimage-builder.sh" \
+            > "$build_dir/archimage-builder.sh"
+          grep -q 'kde-qmlmodule.version' "$build_dir/archimage-builder.sh"
 
           cd "$build_dir"
           chmod +x transistor-junest.sh
@@ -68,6 +76,27 @@ jobs:
           SPA_PLUGIN_DIR="$runtime/lib/spa-0.2" \
             "$runtime/lib/ld-linux-x86-64.so.2" \
             --library-path "$runtime/lib" ./test-pipewire
+
+          test -f "$runtime/lib/qt6/qml/org/kde/sonnet/qmldir"
+          mkdir -p smoke-home smoke-runtime
+          chmod 700 smoke-runtime
+          HOME="$build_dir/smoke-home" \
+            XDG_RUNTIME_DIR="$build_dir/smoke-runtime" \
+            QT_QUICK_BACKEND=software \
+            QT_FORCE_STDERR_LOGGING=1 \
+            xvfb-run -a dbus-run-session -- bash -c '
+              timeout 30s "$1" &
+              app=$!
+              trap "kill $app 2>/dev/null || true" EXIT
+              sleep 15
+              if ! kill -0 "$app" 2>/dev/null; then
+                wait "$app"
+                echo "Transistor exited before opening a window" >&2
+                exit 1
+              fi
+              xwininfo -root -tree | grep -F "\"transistor\" \"transistor\""
+              wait "$app" || [ "$?" -eq 124 ]
+            ' _ "$build_dir/inspection/squashfs-root/AppRun"
 
           mv "$appimage" "$GITHUB_WORKSPACE/dist/"
 
