@@ -23,7 +23,9 @@ sudo ninja install
 
 ### JuNest AppImage
 
-The **Build Transistor JuNest AppImage** GitHub Actions workflow builds an x86_64 AppImage containing a JuNest Arch Linux environment. It runs on pushes to `main` or can be started manually; download the `transistor-junest-appimage` workflow artifact after the build completes.
+The **Build Transistor JuNest AppImage** GitHub Actions workflow builds an x86_64 AppImage containing a JuNest Arch Linux environment. Successful builds from `main` update the [latest development build](../../releases/tag/continuous), where the `.AppImage` can be downloaded directly. Manually started builds are available as the zipped `transistor-junest-appimage` workflow artifact.
+
+After downloading, make the AppImage executable with `chmod +x Transistor-x86_64.AppImage` and run it with `./Transistor-x86_64.AppImage`.
 
 The JuNest runtime uses Linux namespaces when available and falls back to proot on hosts that restrict them. Audio and desktop integration depend on the host's available services.
 

@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -106,3 +110,41 @@ jobs:
           name: transistor-junest-appimage
           path: dist/*.AppImage
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download AppImage
+        uses: actions/download-artifact@v4
+        with:
+          name: transistor-junest-appimage
+          path: dist
+
+      - name: Update rolling pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          images=(dist/*.AppImage)
+          if [ "${#images[@]}" -ne 1 ]; then
+            echo "Expected exactly one AppImage, found ${#images[@]}" >&2
+            exit 1
+          fi
+          mkdir release
+          cp "${images[0]}" release/Transistor-x86_64.AppImage
+          if gh release view continuous >/dev/null 2>&1; then
+            gh release upload continuous release/Transistor-x86_64.AppImage --clobber
+            gh api "repos/$GH_REPO/git/refs/tags/continuous" \
+              -X PATCH -f sha="$GITHUB_SHA" -F force=true
+          else
+            gh release create continuous release/Transistor-x86_64.AppImage \
+              --target "$GITHUB_SHA" --prerelease \
+              --title "Latest development build" \
+              --notes "The latest successful AppImage build from the main branch."
+          fi
