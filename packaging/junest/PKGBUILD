@@ -17,6 +17,8 @@ depends=(
     kirigami
     kirigami-addons
     knotifications
+    libpipewire
+    pipewire
     qqc2-desktop-style
     qt6-base
     qt6-declarative

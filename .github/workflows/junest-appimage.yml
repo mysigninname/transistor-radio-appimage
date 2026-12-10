@@ -45,7 +45,9 @@ jobs:
           sed \
             -e 's/^APP=SAMPLE$/APP=transistor/' \
             -e 's/^BIN="$APP".*/BIN="$APP"/' \
-            -e 's/^DEPENDENCES="".*/DEPENDENCES="alsa-lib ffmpeg kcolorscheme kconfig kcoreaddons kdbusaddons kiconthemes ki18n kirigami kirigami-addons knotifications qqc2-desktop-style qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland"/' \
+            -e 's/^DEPENDENCES="".*/DEPENDENCES="alsa-lib ffmpeg kcolorscheme kconfig kcoreaddons kdbusaddons kiconthemes ki18n kirigami kirigami-addons knotifications libpipewire pipewire qqc2-desktop-style qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland"/' \
+            -e 's/^LIBSAVED="SAVELIBSPLEASE"$/LIBSAVED="spa-0.2 pipewire-0.3"/' \
+            -e 's/^SHARESAVED="SAVESHAREPLEASE"$/SHARESAVED="pipewire"/' \
             "$RUNNER_TEMP/ArchImage/NEW-junest.sh" \
             > "$build_dir/transistor-junest.sh"
           cp "$RUNNER_TEMP/ArchImage/core/archimage-builder.sh" "$build_dir/archimage-builder.sh"
@@ -56,6 +58,17 @@ jobs:
 
           appimage="$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
           test -n "$appimage"
+          mkdir inspection
+          (cd inspection && "$build_dir/$appimage" --appimage-extract >/dev/null)
+          runtime="$build_dir/inspection/squashfs-root/.junest/usr"
+          test -f "$runtime/share/pipewire/client.conf"
+          test -f "$runtime/lib/pipewire-0.3/libpipewire-module-protocol-native.so"
+          test -f "$runtime/lib/spa-0.2/support/libspa-support.so"
+          cc -Wall -Wextra -Werror "$GITHUB_WORKSPACE/packaging/junest/test-pipewire.c" -ldl -o test-pipewire
+          SPA_PLUGIN_DIR="$runtime/lib/spa-0.2" \
+            "$runtime/lib/ld-linux-x86-64.so.2" \
+            --library-path "$runtime/lib" ./test-pipewire
+
           mv "$appimage" "$GITHUB_WORKSPACE/dist/"
 
       - name: Upload JuNest AppImage
