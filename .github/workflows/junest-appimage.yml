@@ -1,0 +1,66 @@
+name: Build Transistor JuNest AppImage
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      ARCHIMAGE_REV: f42aa7b967137e3bb8e34d6890951cc9d30a4327
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            desktop-file-utils \
+            libfuse2 \
+            rsync \
+            xz-utils \
+            zstd
+
+      - name: Fetch pinned ArchImage builder
+        run: |
+          git clone https://github.com/ivan-hc/ArchImage.git "$RUNNER_TEMP/ArchImage"
+          git -C "$RUNNER_TEMP/ArchImage" checkout --detach "$ARCHIMAGE_REV"
+
+      - name: Build JuNest AppImage
+        run: |
+          set -euxo pipefail
+
+          build_dir="$RUNNER_TEMP/transistor-junest"
+          mkdir -p "$build_dir" "$GITHUB_WORKSPACE/dist"
+          cp packaging/junest/PKGBUILD "$build_dir/PKGBUILD"
+          sed -i "s/@SOURCE_COMMIT@/${GITHUB_SHA}/" "$build_dir/PKGBUILD"
+
+          sed \
+            -e 's/^APP=SAMPLE$/APP=transistor/' \
+            -e 's/^BIN="$APP".*/BIN="$APP"/' \
+            -e 's/^DEPENDENCES="".*/DEPENDENCES="alsa-lib ffmpeg kcolorscheme kconfig kcoreaddons kdbusaddons kiconthemes ki18n kirigami kirigami-addons knotifications qqc2-desktop-style qt6-base qt6-declarative qt6-multimedia qt6-svg qt6-wayland"/' \
+            "$RUNNER_TEMP/ArchImage/NEW-junest.sh" \
+            > "$build_dir/transistor-junest.sh"
+          cp "$RUNNER_TEMP/ArchImage/core/archimage-builder.sh" "$build_dir/archimage-builder.sh"
+
+          cd "$build_dir"
+          chmod +x transistor-junest.sh
+          ./transistor-junest.sh
+
+          appimage="$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
+          test -n "$appimage"
+          mv "$appimage" "$GITHUB_WORKSPACE/dist/"
+
+      - name: Upload JuNest AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: transistor-junest-appimage
+          path: dist/*.AppImage
+          if-no-files-found: error

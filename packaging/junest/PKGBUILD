@@ -1,0 +1,54 @@
+pkgname=transistor
+pkgver=1.3
+pkgrel=1
+pkgdesc='Internet radio player'
+arch=('x86_64')
+url='https://transistor-radio.ru'
+license=('GPL-3.0-or-later')
+depends=(
+    alsa-lib
+    ffmpeg
+    kcolorscheme
+    kconfig
+    kcoreaddons
+    kdbusaddons
+    kiconthemes
+    ki18n
+    kirigami
+    kirigami-addons
+    knotifications
+    qqc2-desktop-style
+    qt6-base
+    qt6-declarative
+    qt6-multimedia
+    qt6-svg
+    qt6-wayland
+)
+makedepends=(
+    cmake
+    extra-cmake-modules
+    git
+    ninja
+    pkgconf
+)
+
+_commit='@SOURCE_COMMIT@'
+source=(
+    "transistor::git+https://github.com/mysigninname/transistor-radio-appimage.git#commit=${_commit}"
+)
+sha256sums=('SKIP')
+
+build() {
+    cd "${srcdir}/transistor"
+
+    cmake -S . -B build \
+        -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build build --parallel
+}
+
+package() {
+    cd "${srcdir}/transistor"
+    DESTDIR="${pkgdir}" cmake --install build
+}
